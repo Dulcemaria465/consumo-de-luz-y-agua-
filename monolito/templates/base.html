@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}AquaWatt Monitor{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg:        #0b0f1a;
+      --bg2:       #111827;
+      --card:      #161d2e;
+      --border:    #1f2d44;
+      --agua:      #22d3ee;
+      --luz:       #fbbf24;
+      --exito:     #34d399;
+      --error:     #f87171;
+      --info:      #818cf8;
+      --txt:       #e2e8f0;
+      --txt2:      #94a3b8;
+      --radius:    12px;
+      --shadow:    0 4px 24px rgba(0,0,0,.45);
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body { background:var(--bg); color:var(--txt); font-family:'DM Sans',sans-serif; min-height:100vh; }
+
+    /* NAV */
+    nav {
+      background:var(--bg2);
+      border-bottom:1px solid var(--border);
+      padding:0 2rem;
+      display:flex; align-items:center; justify-content:space-between;
+      height:60px;
+      position:sticky; top:0; z-index:100;
+    }
+    .nav-brand {
+      font-family:'Space Mono',monospace;
+      font-size:1.1rem; font-weight:700;
+      color:var(--agua);
+      text-decoration:none;
+      display:flex; align-items:center; gap:.5rem;
+    }
+    .nav-links { display:flex; gap:1.5rem; align-items:center; }
+    .nav-links a {
+      color:var(--txt2); text-decoration:none;
+      font-size:.9rem; transition:color .2s;
+    }
+    .nav-links a:hover, .nav-links a.active { color:var(--txt); }
+    .btn-logout {
+      background:transparent; border:1px solid var(--border);
+      color:var(--txt2); padding:.4rem 1rem; border-radius:8px;
+      cursor:pointer; font-size:.85rem; transition:all .2s;
+    }
+    .btn-logout:hover { border-color:var(--error); color:var(--error); }
+
+    /* LAYOUT */
+    .container { max-width:1100px; margin:0 auto; padding:2rem 1.5rem; }
+    .page-title {
+      font-family:'Space Mono',monospace;
+      font-size:1.5rem; margin-bottom:1.5rem;
+      color:var(--txt);
+    }
+
+    /* CARDS */
+    .card {
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:var(--radius);
+      padding:1.5rem;
+    }
+    .card-label {
+      font-size:.75rem; text-transform:uppercase;
+      letter-spacing:.1em; color:var(--txt2);
+      margin-bottom:.4rem;
+    }
+    .card-value {
+      font-family:'Space Mono',monospace;
+      font-size:2rem; font-weight:700;
+    }
+    .card-sub { font-size:.85rem; color:var(--txt2); margin-top:.3rem; }
+
+    .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; }
+    .grid-3 { display:grid; grid-template-columns:repeat(3,1fr); gap:1.2rem; }
+    .grid-4 { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; }
+
+    /* ALERTAS */
+    .flash { padding:.75rem 1rem; border-radius:8px; margin-bottom:1rem; font-size:.9rem; }
+    .flash.success { background:rgba(52,211,153,.12); border:1px solid rgba(52,211,153,.3); color:var(--exito); }
+    .flash.error   { background:rgba(248,113,113,.12); border:1px solid rgba(248,113,113,.3); color:var(--error); }
+    .flash.info    { background:rgba(129,140,248,.12); border:1px solid rgba(129,140,248,.3); color:var(--info); }
+
+    /* FORMULARIOS */
+    .form-group { margin-bottom:1.2rem; }
+    label { display:block; font-size:.85rem; color:var(--txt2); margin-bottom:.4rem; }
+    input, select, textarea {
+      width:100%; background:var(--bg2); border:1px solid var(--border);
+      color:var(--txt); border-radius:8px; padding:.65rem 1rem;
+      font-size:.95rem; font-family:'DM Sans',sans-serif;
+      transition:border-color .2s;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline:none; border-color:var(--agua);
+    }
+    .btn {
+      padding:.65rem 1.5rem; border-radius:8px; border:none;
+      cursor:pointer; font-size:.95rem; font-weight:500;
+      font-family:'DM Sans',sans-serif; transition:all .2s;
+      text-decoration:none; display:inline-block;
+    }
+    .btn-primary { background:var(--agua); color:#0b0f1a; }
+    .btn-primary:hover { background:#06b6d4; }
+    .btn-secondary { background:transparent; border:1px solid var(--border); color:var(--txt2); }
+    .btn-secondary:hover { border-color:var(--txt2); color:var(--txt); }
+    .btn-danger { background:transparent; border:1px solid var(--error); color:var(--error); font-size:.8rem; padding:.35rem .8rem; }
+    .btn-danger:hover { background:var(--error); color:#fff; }
+
+    /* TABLA */
+    table { width:100%; border-collapse:collapse; }
+    th, td { padding:.75rem 1rem; text-align:left; font-size:.9rem; }
+    th { color:var(--txt2); font-weight:500; border-bottom:1px solid var(--border); font-size:.8rem; text-transform:uppercase; letter-spacing:.06em; }
+    tr:not(:last-child) td { border-bottom:1px solid var(--border); }
+    tr:hover td { background:rgba(255,255,255,.02); }
+
+    /* BADGES */
+    .badge {
+      display:inline-block; padding:.2rem .7rem;
+      border-radius:20px; font-size:.78rem; font-weight:500;
+    }
+    .badge-agua { background:rgba(34,211,238,.15); color:var(--agua); }
+    .badge-luz  { background:rgba(251,191,36,.15);  color:var(--luz); }
+    .badge-bajo { background:rgba(52,211,153,.15);  color:var(--exito); }
+    .badge-medio{ background:rgba(251,191,36,.15);  color:var(--luz); }
+    .badge-alto { background:rgba(248,113,113,.15); color:var(--error); }
+
+    /* CONSEJO */
+    .consejo {
+      border-left:3px solid var(--agua);
+      padding:1rem 1.2rem;
+      background:rgba(34,211,238,.05);
+      border-radius:0 var(--radius) var(--radius) 0;
+      margin-bottom:.8rem;
+    }
+    .consejo h4 { font-size:.95rem; margin-bottom:.3rem; }
+    .consejo p  { font-size:.85rem; color:var(--txt2); line-height:1.5; }
+    .consejo .ahorro { font-size:.8rem; color:var(--exito); margin-top:.3rem; }
+
+    /* VARIACIÓN */
+    .var-pos { color:var(--error); }
+    .var-neg { color:var(--exito); }
+    .var-neu { color:var(--txt2); }
+
+    @media(max-width:768px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns:1fr; }
+      .nav-links { gap:.8rem; }
+    }
+  </style>
+</head>
+<body>
+
+{% if current_user.is_authenticated %}
+<nav>
+  <a href="{{ url_for('main.dashboard') }}" class="nav-brand">💧⚡ AquaWatt</a>
+  <div class="nav-links">
+    <a href="{{ url_for('main.dashboard') }}" {% if request.endpoint == 'main.dashboard' %}class="active"{% endif %}>Dashboard</a>
+    <a href="{{ url_for('main.mediciones') }}" {% if 'medicion' in request.endpoint %}class="active"{% endif %}>Mediciones</a>
+    <a href="{{ url_for('main.tarifas') }}" {% if request.endpoint == 'main.tarifas' %}class="active"{% endif %}>Tarifas</a>
+    <span style="color:var(--txt2); font-size:.85rem;">{{ current_user.nombre }}</span>
+    <form action="{{ url_for('main.logout') }}" method="get" style="margin:0">
+      <button class="btn-logout">Salir</button>
+    </form>
+  </div>
+</nav>
+{% endif %}
+
+<div class="container">
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+      <div class="flash {{ cat }}">{{ msg }}</div>
+    {% endfor %}
+  {% endwith %}
+
+  {% block content %}{% endblock %}
+</div>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

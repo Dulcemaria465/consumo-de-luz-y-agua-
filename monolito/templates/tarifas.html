@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}Tarifas — AquaWatt{% endblock %}
+
+{% block content %}
+<h1 class="page-title">/ tarifas vigentes</h1>
+
+<div class="grid-2">
+
+  <!-- Electricidad -->
+  <div class="card">
+    <div class="card-label" style="margin-bottom:1rem;">⚡ Electricidad (CFE Tamaulipas 2026)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Bloque (kWh)</th>
+          <th>Precio / kWh</th>
+          <th>Actualizar</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in t_luz %}
+        <tr>
+          <td>
+            <span class="badge badge-luz">
+              {{ t.limite_bajo }}–{{ t.limite_alto if t.limite_alto < 9999 else '∞' }} kWh
+            </span>
+          </td>
+          <td style="font-family:'Space Mono',monospace;">${{ "%.3f"|format(t.precio_bloque) }}</td>
+          <td>
+            <form method="post" action="{{ url_for('main.editar_tarifa', tid=t.id) }}"
+                  style="display:flex; gap:.5rem; align-items:center;">
+              <input type="number" name="precio" value="{{ t.precio_bloque }}"
+                     step="0.001" min="0" style="width:90px; padding:.3rem .5rem; font-size:.85rem;">
+              <button type="submit" class="btn btn-secondary" style="padding:.3rem .8rem; font-size:.8rem;">
+                Guardar
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Agua -->
+  <div class="card">
+    <div class="card-label" style="margin-bottom:1rem;">💧 Agua (COMAPA Tamaulipas 2026)</div>
+    <table>
+      <thead>
+        <tr>
+          <th>Bloque (m³)</th>
+          <th>Precio / m³</th>
+          <th>Actualizar</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for t in t_agua %}
+        <tr>
+          <td>
+            <span class="badge badge-agua">
+              {{ t.limite_bajo }}–{{ t.limite_alto if t.limite_alto < 9999 else '∞' }} m³
+            </span>
+          </td>
+          <td style="font-family:'Space Mono',monospace;">${{ "%.2f"|format(t.precio_bloque) }}</td>
+          <td>
+            <form method="post" action="{{ url_for('main.editar_tarifa', tid=t.id) }}"
+                  style="display:flex; gap:.5rem; align-items:center;">
+              <input type="number" name="precio" value="{{ t.precio_bloque }}"
+                     step="0.01" min="0" style="width:90px; padding:.3rem .5rem; font-size:.85rem;">
+              <button type="submit" class="btn btn-secondary" style="padding:.3rem .8rem; font-size:.8rem;">
+                Guardar
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<div class="card" style="margin-top:1.5rem; border-left:3px solid var(--info);">
+  <div class="card-label">ℹ️ Acerca de las tarifas</div>
+  <p style="font-size:.88rem; color:var(--txt2); line-height:1.6; margin-top:.5rem;">
+    Las tarifas están basadas en los esquemas tarifarios domésticos vigentes de
+    <strong style="color:var(--txt);">CFE (electricidad)</strong> y
+    <strong style="color:var(--txt);">COMAPA (agua potable)</strong> para Tamaulipas, 2026.
+    El administrador puede actualizar los precios por bloque cuando se emitan nuevos decretos tarifarios.
+    Los cálculos aplican la <strong style="color:var(--txt);">estrategia de bloques progresivos</strong>
+    (Patrón Strategy), por lo que un cambio en un bloque no afecta los cálculos de otros bloques.
+  </p>
+</div>
+{% endblock %}

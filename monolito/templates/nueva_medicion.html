@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% block title %}Nueva Lectura — AquaWatt{% endblock %}
+
+{% block content %}
+<div style="max-width:520px; margin:0 auto;">
+  <h1 class="page-title">/ nueva lectura</h1>
+
+  <div class="card">
+    <form method="post" id="formMedicion">
+
+      <div class="form-group">
+        <label for="servicio">Tipo de servicio</label>
+        <select name="servicio" id="servicio" required>
+          <option value="">— Selecciona —</option>
+          <option value="electricidad">⚡ Electricidad (kWh)</option>
+          <option value="agua">💧 Agua (m³)</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label for="fecha">Fecha de la lectura</label>
+        <input type="date" name="fecha" id="fecha" value="{{ hoy }}" required>
+      </div>
+
+      <div class="form-group">
+        <label for="lectura" id="lbl-lectura">Valor del medidor</label>
+        <input type="number" name="lectura" id="lectura" step="0.01" min="0"
+               required placeholder="Ej: 1450.5">
+        <div style="font-size:.8rem; color:var(--txt2); margin-top:.3rem;" id="unidad-hint">
+          Ingresa el valor que marca tu medidor.
+        </div>
+      </div>
+
+      <!-- Preview de costo (tiempo real) -->
+      <div id="preview" style="display:none; margin-bottom:1.2rem;">
+        <div class="card" style="background:rgba(34,211,238,.05); border-color:rgba(34,211,238,.2);">
+          <div class="card-label">Vista previa del consumo estimado</div>
+          <div id="prev-val" style="font-family:'Space Mono',monospace; font-size:1.3rem; color:var(--agua); margin:.3rem 0;"></div>
+          <div id="prev-cost" style="font-size:.9rem; color:var(--txt2);"></div>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="notas">Notas (opcional)</label>
+        <input type="text" name="notas" id="notas" placeholder="Ej: Revisé fuga en llave de jardín">
+      </div>
+
+      <div style="display:flex; gap:1rem;">
+        <button type="submit" class="btn btn-primary">Guardar lectura</button>
+        <a href="{{ url_for('main.mediciones') }}" class="btn btn-secondary">Cancelar</a>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const servicioEl = document.getElementById('servicioEl') || document.getElementById('servicio');
+const lecturaEl  = document.getElementById('lectura');
+const preview    = document.getElementById('preview');
+const prevVal    = document.getElementById('prev-val');
+const prevCost   = document.getElementById('prev-cost');
+const hint       = document.getElementById('unidad-hint');
+
+servicioEl.addEventListener('change', actualizarHint);
+lecturaEl.addEventListener('input', debounce(calcularPreview, 600));
+
+function actualizarHint() {
+  const s = servicioEl.value;
+  hint.textContent = s === 'electricidad'
+    ? 'Unidad: kWh. Copia el número del medidor de luz CFE.'
+    : s === 'agua'
+    ? 'Unidad: m³. Copia el número del medidor de COMAPA/OOMSAPAS.'
+    : 'Ingresa el valor que marca tu medidor.';
+}
+
+async function calcularPreview() {
+  const s = servicioEl.value;
+  const v = parseFloat(lecturaEl.value);
+  if (!s || !v || v <= 0) { preview.style.display = 'none'; return; }
+
+  try {
+    const r = await fetch(`/api/calcular?servicio=${s}&consumo=${v}`);
+    const d = await r.json();
+    if (d.costo_total !== undefined) {
+      prevVal.textContent  = `Consumo: ${v} ${d.unidad}`;
+      prevCost.textContent = `Costo estimado: $${d.costo_total.toFixed(2)} MXN`;
+      preview.style.display = 'block';
+    }
+  } catch(e) { preview.style.display = 'none'; }
+}
+
+function debounce(fn, ms) {
+  let t;
+  return (...args) => { clearTimeout(t); t = setTimeout(() => fn(...args), ms); };
+}
+</script>
+{% endblock %}

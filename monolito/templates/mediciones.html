@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Mediciones — AquaWatt{% endblock %}
+
+{% block content %}
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+  <h1 class="page-title" style="margin:0;">/ mediciones</h1>
+  <a href="{{ url_for('main.nueva_medicion') }}" class="btn btn-primary">+ Nueva lectura</a>
+</div>
+
+<!-- Filtro -->
+<div style="margin-bottom:1.2rem; display:flex; gap:.8rem;">
+  <a href="{{ url_for('main.mediciones') }}"
+     class="btn {% if not filtro %}btn-primary{% else %}btn-secondary{% endif %}">Todos</a>
+  <a href="{{ url_for('main.mediciones', servicio='electricidad') }}"
+     class="btn {% if filtro == 'electricidad' %}btn-primary{% else %}btn-secondary{% endif %}">⚡ Electricidad</a>
+  <a href="{{ url_for('main.mediciones', servicio='agua') }}"
+     class="btn {% if filtro == 'agua' %}btn-primary{% else %}btn-secondary{% endif %}">💧 Agua</a>
+</div>
+
+<div class="card">
+  {% if registros %}
+  <table>
+    <thead>
+      <tr>
+        <th>Fecha</th>
+        <th>Servicio</th>
+        <th>Lectura</th>
+        <th>Consumo</th>
+        <th>Costo (MXN)</th>
+        <th>Notas</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in registros %}
+      <tr>
+        <td>{{ m.fecha.strftime('%d/%m/%Y') }}</td>
+        <td>
+          <span class="badge {{ 'badge-luz' if m.servicio == 'electricidad' else 'badge-agua' }}">
+            {{ '⚡ Electricidad' if m.servicio == 'electricidad' else '💧 Agua' }}
+          </span>
+        </td>
+        <td style="font-family:'Space Mono',monospace; font-size:.9rem;">
+          {{ m.lectura }} {{ 'kWh' if m.servicio == 'electricidad' else 'm³' }}
+        </td>
+        <td style="font-family:'Space Mono',monospace; font-size:.9rem;">
+          {{ m.consumo }} {{ 'kWh' if m.servicio == 'electricidad' else 'm³' }}
+        </td>
+        <td style="color:var(--exito);">${{ "%.2f"|format(m.costo) }}</td>
+        <td style="color:var(--txt2); font-size:.85rem;">{{ m.notas or '—' }}</td>
+        <td>
+          <form method="post" action="{{ url_for('main.eliminar_medicion', mid=m.id) }}"
+                onsubmit="return confirm('¿Eliminar esta medición?')">
+            <button class="btn btn-danger">Eliminar</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div style="text-align:center; padding:3rem;">
+    <div style="font-size:2.5rem; margin-bottom:1rem;">📋</div>
+    <p style="color:var(--txt2);">No hay mediciones registradas{% if filtro %} para {{ filtro }}{% endif %}.</p>
+    <a href="{{ url_for('main.nueva_medicion') }}" class="btn btn-primary" style="margin-top:1rem;">
+      + Registrar primera lectura
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

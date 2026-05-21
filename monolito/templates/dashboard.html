@@ -1,0 +1,175 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — AquaWatt{% endblock %}
+
+{% block content %}
+<h1 class="page-title">/ dashboard</h1>
+
+<!-- ── TARJETAS DE RESUMEN ──────────────────────────────────────────────── -->
+<div class="grid-4" style="margin-bottom:2rem;">
+
+  <!-- Consumo eléctrico este mes -->
+  <div class="card" style="border-top:3px solid var(--luz);">
+    <div class="card-label">⚡ Electricidad (mes)</div>
+    <div class="card-value" style="color:var(--luz);">
+      {{ "%.1f"|format(resumen_luz.actual.consumo) }} <span style="font-size:1rem;">kWh</span>
+    </div>
+    <div class="card-sub">
+      ${{ "%.2f"|format(resumen_luz.actual.costo) }} MXN estimado
+    </div>
+    {% if resumen_luz.variacion_pct != 0 %}
+    <div class="card-sub {% if resumen_luz.variacion_pct > 0 %}var-pos{% else %}var-neg{% endif %}" style="margin-top:.4rem;">
+      {% if resumen_luz.variacion_pct > 0 %}▲{% else %}▼{% endif %}
+      {{ resumen_luz.variacion_pct|abs }}% vs mes anterior
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Consumo de agua este mes -->
+  <div class="card" style="border-top:3px solid var(--agua);">
+    <div class="card-label">💧 Agua (mes)</div>
+    <div class="card-value" style="color:var(--agua);">
+      {{ "%.1f"|format(resumen_agua.actual.consumo) }} <span style="font-size:1rem;">m³</span>
+    </div>
+    <div class="card-sub">
+      ${{ "%.2f"|format(resumen_agua.actual.costo) }} MXN estimado
+    </div>
+    {% if resumen_agua.variacion_pct != 0 %}
+    <div class="card-sub {% if resumen_agua.variacion_pct > 0 %}var-pos{% else %}var-neg{% endif %}" style="margin-top:.4rem;">
+      {% if resumen_agua.variacion_pct > 0 %}▲{% else %}▼{% endif %}
+      {{ resumen_agua.variacion_pct|abs }}% vs mes anterior
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Costo total estimado -->
+  <div class="card" style="border-top:3px solid var(--exito);">
+    <div class="card-label">💰 Costo total estimado</div>
+    <div class="card-value" style="color:var(--exito);">
+      ${{ "%.2f"|format(resumen_luz.actual.costo + resumen_agua.actual.costo) }}
+    </div>
+    <div class="card-sub">MXN este mes</div>
+  </div>
+
+  <!-- Acceso rápido -->
+  <div class="card" style="display:flex; flex-direction:column; gap:.8rem; justify-content:center;">
+    <a href="{{ url_for('main.nueva_medicion') }}" class="btn btn-primary" style="text-align:center;">
+      + Nueva lectura
+    </a>
+    <a href="{{ url_for('main.mediciones') }}" class="btn btn-secondary" style="text-align:center;">
+      Ver historial
+    </a>
+  </div>
+</div>
+
+<!-- ── GRÁFICAS ─────────────────────────────────────────────────────────── -->
+<div class="grid-2" style="margin-bottom:2rem;">
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <span class="card-label" style="margin:0;">⚡ Consumo eléctrico mensual (kWh)</span>
+    </div>
+    <canvas id="grafLuz" height="180"></canvas>
+  </div>
+  <div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem;">
+      <span class="card-label" style="margin:0;">💧 Consumo de agua mensual (m³)</span>
+    </div>
+    <canvas id="grafAgua" height="180"></canvas>
+  </div>
+</div>
+
+<!-- ── CONSEJOS + ÚLTIMAS MEDICIONES ──────────────────────────────────── -->
+<div class="grid-2">
+
+  <!-- Consejos personalizados -->
+  <div class="card">
+    <div class="card-label" style="margin-bottom:1rem;">🌱 Consejos de ahorro</div>
+    {% for c in consejos_luz %}
+    <div class="consejo">
+      <h4>⚡ {{ c.titulo }}</h4>
+      <p>{{ c.descripcion }}</p>
+      {% if c.ahorro_est %}<div class="ahorro">Ahorro estimado: {{ c.ahorro_est }}</div>{% endif %}
+    </div>
+    {% endfor %}
+    {% for c in consejos_agua %}
+    <div class="consejo" style="border-left-color:var(--agua);">
+      <h4>💧 {{ c.titulo }}</h4>
+      <p>{{ c.descripcion }}</p>
+      {% if c.ahorro_est %}<div class="ahorro">Ahorro estimado: {{ c.ahorro_est }}</div>{% endif %}
+    </div>
+    {% endfor %}
+    {% if not consejos_luz and not consejos_agua %}
+    <p style="color:var(--txt2); font-size:.9rem;">Registra mediciones para recibir consejos personalizados.</p>
+    {% endif %}
+  </div>
+
+  <!-- Últimas mediciones -->
+  <div class="card">
+    <div class="card-label" style="margin-bottom:1rem;">📋 Últimas mediciones</div>
+    {% if ultimas %}
+    <table>
+      <thead>
+        <tr>
+          <th>Fecha</th>
+          <th>Servicio</th>
+          <th>Consumo</th>
+          <th>Costo</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in ultimas %}
+        <tr>
+          <td>{{ m.fecha.strftime('%d/%m/%y') }}</td>
+          <td>
+            <span class="badge {{ 'badge-luz' if m.servicio == 'electricidad' else 'badge-agua' }}">
+              {{ '⚡' if m.servicio == 'electricidad' else '💧' }} {{ m.servicio[:3].upper() }}
+            </span>
+          </td>
+          <td style="font-family:'Space Mono',monospace; font-size:.88rem;">
+            {{ m.consumo }} {{ 'kWh' if m.servicio == 'electricidad' else 'm³' }}
+          </td>
+          <td style="color:var(--exito); font-size:.9rem;">${{ "%.2f"|format(m.costo) }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="color:var(--txt2); font-size:.9rem;">Aún no hay mediciones registradas.</p>
+    <a href="{{ url_for('main.nueva_medicion') }}" class="btn btn-primary" style="margin-top:1rem;">
+      + Registrar primera lectura
+    </a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+const cfg = (labels, data, color, label) => ({
+  type: 'bar',
+  data: {
+    labels,
+    datasets: [{ label, data, backgroundColor: color + '33', borderColor: color, borderWidth: 2, borderRadius: 6 }]
+  },
+  options: {
+    responsive: true,
+    plugins: { legend: { display: false } },
+    scales: {
+      x: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: '#1f2d44' } },
+      y: { ticks: { color: '#94a3b8', font: { size: 11 } }, grid: { color: '#1f2d44' } },
+    }
+  }
+});
+
+async function cargarGrafica(endpoint, canvasId, color, etiqueta) {
+  const r = await fetch(endpoint);
+  const datos = await r.json();
+  const labels = datos.map(d => d.mes);
+  const vals   = datos.map(d => d.consumo);
+  new Chart(document.getElementById(canvasId), cfg(labels, vals, color, etiqueta));
+}
+
+cargarGrafica('/api/estadisticas/electricidad', 'grafLuz',  '#fbbf24', 'kWh');
+cargarGrafica('/api/estadisticas/agua',          'grafAgua', '#22d3ee', 'm³');
+</script>
+{% endblock %}

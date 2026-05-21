@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Iniciar Sesión — AquaWatt{% endblock %}
+
+{% block content %}
+<div style="max-width:400px; margin:6rem auto;">
+  <div style="text-align:center; margin-bottom:2rem;">
+    <div style="font-size:2.5rem; margin-bottom:.5rem;">💧⚡</div>
+    <h1 style="font-family:'Space Mono',monospace; font-size:1.4rem; color:var(--agua);">AquaWatt Monitor</h1>
+    <p style="color:var(--txt2); font-size:.9rem; margin-top:.3rem;">Controla tu consumo de agua y electricidad</p>
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1.1rem; margin-bottom:1.4rem;">Iniciar Sesión</h2>
+    <form method="post">
+      <div class="form-group">
+        <label for="email">Correo electrónico</label>
+        <input type="email" id="email" name="email" required placeholder="tu@correo.com">
+      </div>
+      <div class="form-group">
+        <label for="password">Contraseña</label>
+        <input type="password" id="password" name="password" required placeholder="••••••••">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%; margin-top:.5rem;">
+        Entrar
+      </button>
+    </form>
+    <p style="text-align:center; margin-top:1.2rem; font-size:.88rem; color:var(--txt2);">
+      ¿No tienes cuenta? <a href="{{ url_for('main.registro') }}" style="color:var(--agua);">Regístrate aquí</a>
+    </p>
+  </div>
+</div>
+{% endblock %}
